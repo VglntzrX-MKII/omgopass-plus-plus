@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>omgopass++ password generator</title>
+<meta name="description" content="Memorable and strong passwords, generated in your browser. Passwords are never sent anywhere.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230a6fd6'/%3E%3Cstop offset='1' stop-color='%237a4fe0'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.38'/%3E%3Cstop offset='.55' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url%28%23b%29'/%3E%3Crect width='32' height='32' rx='9' fill='url%28%23s%29'/%3E%3Crect x='.6' y='.6' width='30.8' height='30.8' rx='8.4' fill='none' stroke='%23fff' stroke-opacity='.3' stroke-width='1.2'/%3E%3Cpath d='M5 16h8M9 12v8' stroke='%23fff' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M19 16h8M23 12v8' stroke='%23fff' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&amp;family=IBM+Plex+Sans&amp;display=swap" referrerpolicy="no-referrer">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #fff; --control: #e3e6eb; --text: #22252b; --muted: #5a5f69;
+    --accent: #0a6fd6; --digit: #0a62bd; --symbol: #9a4d00; --focus: #0a6fd6;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171a21; --panel: #222733; --control: #2d3442; --text: #e6e9f0; --muted: #9aa3b5;
+      --digit: #6cb6ff; --symbol: #f2b96b; --focus: #6cb6ff;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { color: var(--text); font: 1rem/1.4 "IBM Plex Sans", system-ui, sans-serif;
+         min-height: 100vh; display: grid; place-content: center; grid-template-columns: minmax(0, 540px); padding: 32px 16px; }
+  h1 { font-size: 1.5rem; }
+  header p, .note, footer { color: var(--muted); }
+  header { margin-bottom: 24px; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; padding: 8px 14px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  #password { display: block; padding: 40px 16px; text-align: center;
+              font: 2rem/1.35 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+  #password.long { font-size: 1.25rem; }
+  #password .d { color: var(--digit); }
+  #password .s { color: var(--symbol); }
+  #password.error { font: 1rem/1.4 system-ui, sans-serif; }
+  #strength { margin: 8px 0 16px; text-align: center; color: var(--muted); }
+  .actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+  .actions button { padding: 14px; }
+  #generate { color: #fff; }
+  #status { min-height: 1.4em; margin: 6px 0; text-align: center; }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  [aria-pressed="true"] { color: #fff; }
+  .note { font-size: .9rem; min-height: 2.8em; overflow-wrap: anywhere; }
+  .note:empty { min-height: 0; }
+
+  details { margin-top: 8px; }
+  summary { cursor: pointer; padding: 12px 16px; }
+  .options { padding: 0 16px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+  fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  legend { margin-bottom: 6px; color: var(--muted); }
+  label { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; }
+  input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-color: var(--accent); }
+  input[type="text"] { flex: 1; min-width: 10em; font-family: var(--mono); }
+  input[type="number"] { width: 5em; }
+  input[type="text"], input[type="number"] { background: var(--control); border: 1px solid var(--muted); border-radius: 4px; padding: 4px 8px; }
+  input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--accent); }
+  small { color: var(--muted); }
+  code { font-family: var(--mono); }
+  .field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .field > label:first-child { min-width: 6.5em; }
+  .min { display: inline-flex; align-items: center; gap: 8px; }
+  #options > button { justify-self: start; }
+  input:disabled, input:disabled + span { opacity: .5; }
+  .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+  footer { margin-top: 24px; font-size: .9rem; }
+  footer a { color: inherit; }
+
+  /* glass buttons; the soft glow behind the page gives the glass something to show */
+  body { background: radial-gradient(60% 40% at 15% 25%, rgb(10 111 214 / .28), transparent),
+         radial-gradient(50% 40% at 90% 65%, rgb(140 90 255 / .2), transparent), var(--bg); }
+  .actions button, .presets button, #reset {
+    border-radius: 999px; transition: transform .15s, filter .15s;
+    background: linear-gradient(180deg, rgb(255 255 255 / .9), rgb(255 255 255 / .45));
+    backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%);
+    box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px rgb(0 0 0 / .08), 0 6px 18px rgb(30 50 90 / .16); }
+  @media (prefers-color-scheme: dark) {
+    .actions button, .presets button, #reset {
+      background: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / .04) 55%, rgb(255 255 255 / .09));
+      box-shadow: inset 0 1px 1px rgb(255 255 255 / .45), inset 0 -1px 1px rgb(255 255 255 / .12),
+                  inset 0 0 0 1px rgb(255 255 255 / .1), 0 6px 18px rgb(0 0 0 / .25); } }
+  .actions #generate, .presets button[aria-pressed="true"] {
+    background: linear-gradient(180deg, rgb(255 255 255 / .18), rgb(255 255 255 / 0) 50%), rgb(10 111 214 / .94); }
+  .actions button:hover, .presets button:hover, #reset:hover { filter: brightness(1.08); }
+  .actions button:active, .presets button:active, #reset:active { transform: scale(.96); }
+  @media (prefers-reduced-motion: reduce) { .actions button, .presets button, #reset { transition: none; } }
+#password, details {
+  border: 0; border-radius: 24px;
+  background: linear-gradient(160deg, rgb(255 255 255 / .75), rgb(255 255 255 / .4));
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px rgb(0 0 0 / .07), 0 10px 30px rgb(30 50 90 / .14); }
+@media (prefers-color-scheme: dark) { #password, details {
+  background: linear-gradient(160deg, rgb(255 255 255 / .11), rgb(255 255 255 / .03) 50%, rgb(255 255 255 / .06));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / .35), inset 0 -1px 1px rgb(255 255 255 / .08),
+    inset 0 0 0 1px rgb(255 255 255 / .09), 0 10px 30px rgb(0 0 0 / .3); } }
+
+/* a highlight that follows the pointer */
+button, #password, details { position: relative; --glow: rgb(10 111 214 / .15); }
+@media (prefers-color-scheme: dark) { button, #password, details { --glow: rgb(255 255 255 / .16); } }
+button::after, #password::after, details::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background: radial-gradient(120px circle at var(--x, 50%) var(--y, 50%), var(--glow), transparent 100%); }
+button:hover::after, #password:hover::after, details:hover::after { opacity: 1; }
+.actions #generate, [aria-pressed="true"] { --glow: rgb(255 255 255 / .24) !important; }
+
+#lens { position: fixed; left: 0; top: 0; width: 120px; height: 120px; border-radius: 50%; pointer-events: none; z-index: 9;
+  opacity: 0; transition: opacity .2s; backdrop-filter: url(#bend); }
+#lens.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active) { #lens { display: none; } }
+
+/* Windows high contrast drops our backgrounds and shadows, so draw real edges. */
+@media (forced-colors: active) {
+  button, #password, details { border: 1px solid ButtonText; }
+  [aria-pressed="true"] { border-width: 4px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>omgopass++</h1>
+    <p>Passwords you can remember, or ones nobody can guess. Made in your browser, never sent anywhere.</p>
+  </header>
+
+  <output id="password" aria-label="Generated password" aria-live="off"></output>
+  <p id="strength" role="status"></p>
+  <div class="actions">
+    <button id="generate" type="button">Generate new</button>
+    <button id="copy" type="button">Copy</button>
+  </div>
+  <p id="status" role="status"></p>
+
+  <div class="presets" role="group" aria-label="Presets">
+    <button type="button" data-preset="memorable">Memorable</button>
+    <button type="button" data-preset="passphrase">Passphrase</button>
+    <button type="button" data-preset="strong">Strong Login</button>
+    <button type="button" data-preset="unambiguous">No Ambiguous</button>
+    <button type="button" data-preset="pin">6-Digit PIN</button>
+    <button type="button" data-preset="apikey">API Key</button>
+  </div>
+  <p class="note" id="note"></p>
+
+  <details>
+    <summary>Options</summary>
+    <form class="options" id="options">
+      <fieldset>
+        <legend>Style</legend>
+        <label><input type="radio" name="mode" value="pronounceable"> Pronounceable</label>
+        <label><input type="radio" name="mode" value="random"> Random</label>
+        <label><input type="radio" name="mode" value="advanced"> Advanced</label>
+      </fieldset>
+
+      <div class="options" id="pronounceable" style="padding:0">
+        <div class="row">
+          <label for="syllables" id="syllablesLabel">Syllables</label>
+          <input type="range" id="syllablesRange" data-for="syllables" min="2" max="10" aria-label="Syllables slider">
+          <input type="number" id="syllables" name="syllables" min="2" max="10">
+        </div>
+        <fieldset>
+          <legend>Separators</legend>
+          <label><input type="radio" name="separator" value="none"> None</label>
+          <label><input type="radio" name="separator" value="symbols"> Symbols</label>
+          <label><input type="radio" name="separator" value="spaces"> Spaces</label>
+        </fieldset>
+        <fieldset>
+          <legend>Include</legend>
+          <label><input type="checkbox" name="numbers"> <span>Numbers</span></label>
+          <label><input type="checkbox" name="titlecase"> <span>Title case</span></label>
+        </fieldset>
+        <div class="field"><label for="vowels">Vowels</label><input type="text" id="vowels" name="vowels" spellcheck="false" autocapitalize="off"></div>
+        <div class="field"><label for="consonants">Consonants</label><input type="text" id="consonants" name="consonants" spellcheck="false" autocapitalize="off"></div>
+        <div class="field"><label for="separators">Separators</label><input type="text" id="separators" name="separators" spellcheck="false" autocapitalize="off"></div>
+      </div>
+
+      <div class="options" id="random" style="padding:0">
+        <div class="row">
+          <label for="length">Length</label>
+          <input type="range" id="lengthRange" data-for="length" min="4" max="128" aria-label="Length slider">
+          <input type="number" id="length" name="length" min="4" max="128">
+        </div>
+        <fieldset>
+          <legend>Include (at least one)</legend>
+          <label><input type="checkbox" name="upper"> A-Z</label>
+          <label><input type="checkbox" name="lower"> a-z</label>
+          <label><input type="checkbox" name="digits"> 0-9</label>
+          <label><input type="checkbox" name="symbols"> !@#$</label>
+        </fieldset>
+      </div>
+
+      <div class="options" id="advanced" style="padding:0">
+        <div class="field"><label for="pattern">Pattern</label><input type="text" id="pattern" name="pattern" spellcheck="false" autocapitalize="off" maxlength="200" placeholder="(\c\v\c-){2}\d{4}" aria-describedby="patternHelp"></div>
+        <small id="patternHelp">Text stays as typed. <code>[a-f0-9]</code> one of a set, <code>\d</code> digit,
+          <code>\c</code> consonant, <code>\v</code> vowel, <code>( )</code> group, <code>{4}</code> or <code>{2,6}</code> repeat.
+          Put <code>\</code> before <code>[](){}|*+?.^$\</code> to type them. Leave empty to use the settings below.</small>
+        <fieldset class="options" id="builder" style="padding:0">
+          <div class="row">
+            <label for="advLength">Length</label>
+            <input type="range" id="advLengthRange" data-for="advLength" min="4" max="256" aria-label="Length slider">
+            <input type="number" id="advLength" name="advLength" min="4" max="256">
+          </div>
+          <div class="field">
+            <label for="upperChars">Upper</label>
+            <input type="text" id="upperChars" name="upperChars" spellcheck="false" autocapitalize="off">
+            <span class="min"><label for="upperMin">at least</label> <input type="number" id="upperMin" name="upperMin" min="0" max="256"></span>
+          </div>
+          <div class="field">
+            <label for="lowerChars">Lower</label>
+            <input type="text" id="lowerChars" name="lowerChars" spellcheck="false" autocapitalize="off">
+            <span class="min"><label for="lowerMin">at least</label> <input type="number" id="lowerMin" name="lowerMin" min="0" max="256"></span>
+          </div>
+          <div class="field">
+            <label for="digitChars">Digits</label>
+            <input type="text" id="digitChars" name="digitChars" spellcheck="false" autocapitalize="off">
+            <span class="min"><label for="digitMin">at least</label> <input type="number" id="digitMin" name="digitMin" min="0" max="256"></span>
+          </div>
+          <div class="field">
+            <label for="symbolChars">Symbols</label>
+            <input type="text" id="symbolChars" name="symbolChars" spellcheck="false" autocapitalize="off">
+            <span class="min"><label for="symbolMin">at least</label> <input type="number" id="symbolMin" name="symbolMin" min="0" max="256"></span>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="field"><label for="exclude">Never use</label><input type="text" id="exclude" name="exclude" spellcheck="false" autocapitalize="off" placeholder="characters to leave out"></div>
+      <label><input type="checkbox" name="noAmbiguous"> Exclude look-alikes (0 O 1 l I)</label>
+      <button type="button" id="reset">Reset my characters and pattern</button>
+      <small>Your characters and pattern are remembered in this browser. Passwords never are.</small>
+    </form>
+  </details>
+
+  <footer>
+    Built on the idea and syllable method of
+    <a href="https://github.com/omgovich/omgopass" rel="noreferrer">omgopass</a> by Vlad Shilov.
+  </footer>
+</main>
+
+<script id="core">
+const SETS = {
+  upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  lower: 'abcdefghijklmnopqrstuvwxyz',
+  digits: '0123456789',
+  symbols: '!@#$%^&*-_=+?'
+};
+const VOWELS = 'aeiouy';
+const CONSONANTS = 'bcdfghjklmnpqrstvwxz';
+const SEPARATORS = '-=~+';
+
+const BASE = {
+  mode: 'pronounceable', syllables: 4, numbers: true, titlecase: true, separator: 'symbols',
+  noAmbiguous: false, length: 20, upper: true, lower: true, digits: true, symbols: true
+};
+const PRESETS = {
+  memorable: BASE,
+  passphrase: { ...BASE, separator: 'spaces' },
+  strong: { ...BASE, mode: 'random' },
+  unambiguous: { ...BASE, mode: 'random', length: 16, noAmbiguous: true },
+  pin: { ...BASE, mode: 'random', length: 6, upper: false, lower: false, symbols: false },
+  apikey: { ...BASE, mode: 'random', length: 32, symbols: false }
+};
+// The user's own settings. Presets leave these alone.
+const CUSTOM = {
+  exclude: '', vowels: VOWELS, consonants: CONSONANTS, separators: SEPARATORS, pattern: '', advLength: 20,
+  upperChars: SETS.upper, lowerChars: SETS.lower, digitChars: SETS.digits, symbolChars: SETS.symbols,
+  upperMin: 1, lowerMin: 1, digitMin: 1, symbolMin: 1
+};
+const MAX = 256;
+
+class UserError extends Error {
+  constructor(message) { super(message); this.name = 'UserError'; }
+}
+
+// Uniform integer in [0, max). Rejection sampling: no modulo bias.
+function randomInt(max) {
+  const limit = Math.floor(0x100000000 / max) * max;
+  const buffer = new Uint32Array(1);
+  do crypto.getRandomValues(buffer); while (buffer[0] >= limit);
+  return buffer[0] % max;
+}
+
+// The same for BigInts: draw just enough bits, throw away what lands above max.
+function randomBig(max) {
+  const size = max.toString(2).length;
+  const words = new Uint32Array(Math.ceil(size / 32));
+  let n;
+  do {
+    crypto.getRandomValues(words);
+    n = words.reduce((acc, word) => acc << 32n | BigInt(word), 0n) >> BigInt(words.length * 32 - size);
+  } while (n >= max);
+  return n;
+}
+
+function log2Big(n) {
+  const binary = n.toString(2);
+  const head = binary.slice(0, 53);
+  return binary.length - head.length + Math.log2(Number('0b' + head));
+}
+
+function clamp(value, min, max, fallback) {
+  const n = Math.floor(Number(value));
+  if (String(value).trim() === '' || !Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+// Characters that may be picked at random: unique, not excluded, not a look-alike if asked.
+function allowed(chars, s) {
+  const banned = new Set([...s.exclude, ...(s.noAmbiguous ? '0O1lI' : '')]);
+  return [...new Set(chars)].filter(c => !banned.has(c));
+}
+
+const pick = chars => {
+  if (!chars.length) throw new UserError('No characters left to pick from. Check what you excluded.');
+  return chars[randomInt(chars.length)];
+};
+
+// Letters only, lowercase, and consonants never double as vowels, so syllables parse one way.
+function letters(s) {
+  const clean = text => [...text.toLowerCase()].filter(c => /\p{L}/u.test(c));
+  const vowels = clean(s.vowels);
+  return { vowels: allowed(vowels, s), consonants: allowed(clean(s.consonants).filter(c => !vowels.includes(c)), s) };
+}
+
+function pronounceable(s) {
+  const spaces = s.separator === 'spaces';
+  const [shortest, longest] = spaces ? [4, 6] : [2, 3];
+  const numbers = s.numbers && !spaces;
+  const titlecase = s.titlecase && !spaces;
+  // Letters or digits as separators would blur where syllables end.
+  const own = [...s.separators].filter(c => !/[\p{L}\p{N}]/u.test(c));
+  if (s.separator === 'symbols' && s.separators && !own.length) throw new UserError('Separators must be symbols, not letters or numbers.');
+  // An empty box means no separators.
+  const separators = { none: null, symbols: s.separators ? allowed(own, s) : null, spaces: [' '] }[s.separator];
+  const { vowels, consonants } = letters(s);
+  // With title case the first letter is shown in upper case, so that is what must be allowed.
+  const first = titlecase
+    ? letters({ ...s, exclude: '', noAmbiguous: false }).consonants.map(c => c.toUpperCase()).filter(c => allowed(c, s).length)
+    : consonants;
+  // Checked up front: a missing set would otherwise only fail when a long syllable is drawn.
+  if (!first.length || !consonants.length || !vowels.length) {
+    throw new UserError('Syllables need at least one vowel and one consonant. Check what you excluded.');
+  }
+  const digits = allowed(SETS.digits, s);
+  const count = clamp(s.syllables, 2, 10, BASE.syllables);
+  let password = '';
+
+  for (let i = 0; i < count; i++) {
+    if (i && separators) password += pick(separators);
+    const length = shortest + randomInt(longest - shortest + 1);
+    for (let j = 0; j < length; j++) password += pick(j === 0 ? first : j % 2 ? vowels : consonants);
+    if (numbers) password += pick(digits);
+  }
+
+  // Worst case: every syllable comes out short, so the figure is never overstated.
+  const syllableBits = Math.log2(longest - shortest + 1) + Math.log2(first.length)
+    + (Math.ceil(shortest / 2) - 1) * Math.log2(consonants.length) + Math.floor(shortest / 2) * Math.log2(vowels.length)
+    + (numbers ? Math.log2(digits.length) : 0);
+  return { password, bits: count * syllableBits + (count - 1) * (separators ? Math.log2(separators.length) : 0) };
+}
+
+// Uniform over every password of this length that has at least `min` characters from each set.
+function fromSets(groups, length) {
+  const taken = new Set();
+  const sets = groups.map(({ chars, min }) => {
+    const unique = chars.filter(c => !taken.has(c));
+    unique.forEach(c => taken.add(c));
+    if (min && !unique.length) throw new UserError('No characters left for a type you require.');
+    return { chars: unique, min };
+  }).filter(set => set.chars.length);
+  if (!sets.length) throw new UserError('No characters left to pick from. Turn on a type or check what you excluded.');
+  if (sets.reduce((sum, set) => sum + set.min, 0) > length) throw new UserError('The minimum counts add up to more than the length.');
+
+  const choose = [[1n]];
+  for (let n = 1; n <= length; n++) {
+    choose[n] = [1n];
+    for (let k = 1; k <= n; k++) choose[n][k] = choose[n - 1][k - 1] + (choose[n - 1][k] || 0n);
+  }
+  // ways[i][n]: passwords of n characters using sets i and later.
+  const ways = [];
+  ways[sets.length] = [1n, ...Array(length).fill(0n)];
+  const term = (i, n, k) => choose[n][k] * BigInt(sets[i].chars.length) ** BigInt(k) * ways[i + 1][n - k];
+  for (let i = sets.length - 1; i >= 0; i--) {
+    ways[i] = [];
+    for (let n = 0; n <= length; n++) {
+      let total = 0n;
+      for (let k = sets[i].min; k <= n; k++) if (ways[i + 1][n - k]) total += term(i, n, k);
+      ways[i][n] = total;
+    }
+  }
+
+  // Draw how many each set gets, then the characters, then shuffle.
+  const password = [];
+  let left = length;
+  sets.forEach((set, i) => {
+    let target = randomBig(ways[i][left]);
+    let k = set.min;
+    for (;; k++) {
+      if (!ways[i + 1][left - k]) continue;
+      const t = term(i, left, k);
+      if (target < t) break;
+      target -= t;
+    }
+    for (let j = 0; j < k; j++) password.push(pick(set.chars));
+    left -= k;
+  });
+  for (let i = password.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [password[i], password[j]] = [password[j], password[i]];
+  }
+  return { password: password.join(''), bits: log2Big(ways[0][length]) };
+}
+
+function random(s) {
+  const groups = Object.keys(SETS).filter(key => s[key]).map(key => ({ chars: allowed(SETS[key], s), min: 1 }));
+  return fromSets(groups, clamp(s.length, 4, 128, BASE.length));
+}
+
+function advanced(s) {
+  if (s.pattern) return fromPattern(s);
+  const groups = ['upper', 'lower', 'digit', 'symbol'].map(type => {
+    const own = s[type + 'Chars'];
+    // An emptied box turns the type off.
+    return { chars: allowed(own, s), min: own ? clamp(s[type + 'Min'], 0, MAX, 1) : 0 };
+  });
+  return fromSets(groups, clamp(s.advLength, 4, MAX, CUSTOM.advLength));
+}
+
+// Pattern: text, [sets], \d \c \v, \ before a special character, (groups), {n} or {n,m}.
+function parsePattern(text, s) {
+  if (text.length > 200) throw new UserError('Keep the pattern under 200 characters.');
+  const src = [...text];
+  const special = '[](){}|*+?.^$\\';
+  let i = 0;
+  const classes = { d: () => SETS.digits, c: () => letters(s).consonants, v: () => letters(s).vowels };
+
+  function escape() {
+    const c = src[i++];
+    if (c === undefined) throw new UserError('The pattern ends with a lone \\.');
+    if (classes[c]) return { chars: allowed(classes[c](), s) };
+    if (/[\p{L}\p{N}]/u.test(c)) throw new UserError(`\\${c} is not supported. Use \\d, \\c or \\v.`);
+    return { literal: c };
+  }
+
+  function set() {
+    const chars = [];
+    if (src[i] === '^') throw new UserError('[^...] is not supported. List the characters you want.');
+    while (i < src.length && src[i] !== ']') {
+      let c = src[i++];
+      if (c === '\\') {
+        const e = escape();
+        if (e.literal === undefined) { chars.push(...e.chars); continue; }
+        c = e.literal;
+      }
+      if (src[i] === '-' && src[i + 1] !== undefined && src[i + 1] !== ']') {
+        const from = c.codePointAt(0);
+        const to = src[i + 1].codePointAt(0);
+        if (to < from || to - from > 500) throw new UserError(`The range ${c}-${src[i + 1]} is not valid.`);
+        for (let code = from; code <= to; code++) chars.push(String.fromCodePoint(code));
+        i += 2;
+      } else chars.push(c);
+    }
+    if (src[i++] !== ']') throw new UserError('A [ is missing its ].');
+    return { chars: allowed(chars, s) };
+  }
+
+  function repeat(node) {
+    node.min = node.max = 1;
+    if (src[i] !== '{') return node;
+    const end = src.indexOf('}', i);
+    const match = end > 0 && /^(\d+)(?:,(\d+))?$/.exec(src.slice(i + 1, end).join(''));
+    if (!match) throw new UserError('Write repeats as {4} or {2,6}.');
+    node.min = Number(match[1]);
+    node.max = Number(match[2] ?? match[1]);
+    if (node.max < node.min || node.max > MAX) throw new UserError(`A repeat must run from low to high, at most ${MAX}.`);
+    i = end + 1;
+    return node;
+  }
+
+  function sequence(inGroup) {
+    const nodes = [];
+    while (i < src.length) {
+      const c = src[i++];
+      if (c === ')' && inGroup) return nodes;
+      if (c === '[') nodes.push(repeat(set()));
+      else if (c === '\\') nodes.push(repeat(escape()));
+      else if (c === '(') {
+        const group = sequence(true);
+        if (!group.length) throw new UserError('A group () is empty.');
+        nodes.push(repeat({ group }));
+      } else if (special.includes(c)) throw new UserError(`To type ${c} as itself, write \\${c}`);
+      else nodes.push(repeat({ literal: c }));
+    }
+    if (inGroup) throw new UserError('A ( is missing its ).');
+    return nodes;
+  }
+
+  return sequence(false);
+}
+
+function fromPattern(s) {
+  const nodes = parsePattern(s.pattern, s);
+  // {0} still counts as one, or nested repeats could loop for hours while making nothing.
+  const longest = list => list.reduce((sum, n) => sum + Math.max(1, n.max) * (n.group ? longest(n.group) : 1), 0);
+  if (longest(nodes) > MAX) throw new UserError(`This pattern can make more than ${MAX} characters.`);
+  const make = list => list.map(node => {
+    let out = '';
+    const times = node.min + randomInt(node.max - node.min + 1);
+    for (let n = 0; n < times; n++) out += node.group ? make(node.group) : node.literal ?? pick(node.chars);
+    return out;
+  }).join('');
+  // Counted on the shortest form, so a variable repeat is never overstated.
+  const least = list => list.reduce((sum, n) =>
+    sum + n.min * (n.group ? least(n.group) : n.chars?.length ? Math.log2(n.chars.length) : 0), 0);
+  const shortest = list => list.reduce((sum, n) => sum + n.min * (n.group ? shortest(n.group) : 1), 0);
+  if (!shortest(nodes)) throw new UserError('This pattern can make an empty password.');
+  return { password: make(nodes), bits: least(nodes) };
+}
+
+const generate = settings => {
+  const s = { ...CUSTOM, ...settings };
+  return { pronounceable, random, advanced }[s.mode](s);
+};
+
+const strength = bits => bits < 40 ? 'Weak' : bits < 55 ? 'Fair' : bits < 90 ? 'Strong' : 'Very strong';
+</script>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const form = $('options');
+  const output = $('password');
+  const presetButtons = [...document.querySelectorAll('[data-preset]')];
+  const typeNames = ['upper', 'lower', 'digits', 'symbols'];
+  const NOTES = { pin: 'A PIN is only safe where wrong guesses are limited, like a phone or bank card.' };
+  const STORE = 'omgopass++';
+  let settings = { ...CUSTOM };
+  let password = '';
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE));
+    for (const key in CUSTOM) if (typeof saved?.[key] === typeof CUSTOM[key]) settings[key] = saved[key];
+  } catch { /* storage blocked or damaged: start from the defaults */ }
+
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(Object.keys(CUSTOM).map(key => [key, settings[key]]))));
+    } catch { /* storage blocked: nothing to remember */ }
+  }
+
+  function render() {
+    $('status').textContent = '';
+    let result;
+    try {
+      result = generate(settings);
+    } catch (error) {
+      password = '';
+      output.textContent = error.name === 'UserError' ? error.message
+        : 'This browser cannot generate secure random numbers. Use a current browser.';
+      output.className = 'error';
+      $('strength').textContent = '';
+      $('copy').disabled = true;
+      return;
+    }
+    password = result.password;
+    $('copy').disabled = false;
+    output.replaceChildren(...[...password].map(c => {
+      const span = document.createElement('span');
+      span.textContent = c;
+      if (/\p{N}/u.test(c)) span.className = 'd';
+      else if (/[^\p{L} ]/u.test(c)) span.className = 's';
+      return span;
+    }));
+    output.className = password.length > 24 ? 'long' : '';
+    const exact = settings.mode === 'random' || (settings.mode === 'advanced' && !settings.pattern);
+    const about = exact ? 'about' : 'at least';
+    $('strength').textContent = `${strength(result.bits)}, ${about} ${Math.round(result.bits)} bits`;
+  }
+
+  function fillForm() {
+    for (const [name, value] of Object.entries(settings)) {
+      const field = form.elements.namedItem(name); // elements.length is the field count
+      if (field.type === 'checkbox') field.checked = value;
+      else field.value = value;
+    }
+    for (const range of form.querySelectorAll('[data-for]')) range.value = settings[range.dataset.for];
+    showMode();
+  }
+
+  function showMode() {
+    const spaces = settings.separator === 'spaces';
+    $('pronounceable').hidden = settings.mode !== 'pronounceable';
+    $('random').hidden = settings.mode !== 'random';
+    $('advanced').hidden = settings.mode !== 'advanced';
+    $('builder').disabled = settings.pattern !== '';
+    form.elements.numbers.disabled = form.elements.titlecase.disabled = spaces;
+    $('syllablesLabel').textContent = spaces ? 'Words' : 'Syllables';
+    $('syllablesRange').ariaLabel = `${$('syllablesLabel').textContent} slider`;
+  }
+
+  function showNote(name) {
+    $('note').textContent = [NOTES[name], settings.exclude && `Never using: ${settings.exclude}`].filter(Boolean).join(' ');
+  }
+
+  function usePreset(name) {
+    settings = { ...settings, ...PRESETS[name] };
+    presetButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.preset === name));
+    showNote(name);
+    fillForm();
+    render();
+  }
+
+  function changed(field) {
+    const name = field.name || field.dataset.for;
+    if (field.type === 'checkbox') {
+      if (typeNames.includes(name) && !typeNames.some(t => form.elements[t].checked)) {
+        field.checked = true;
+        return;
+      }
+      settings[name] = field.checked;
+    } else {
+      let next = field.value;
+      if (field.type === 'number' || field.type === 'range') {
+        next = clamp(next, Number(field.min), Number(field.max), settings[name]);
+        field.value = next;
+      }
+      // Already applied while typing: redrawing on blur would swap the password under a click on Copy.
+      if (next === settings[name]) return;
+      settings[name] = next;
+      if ($(name + 'Range')) $(name).value = $(name + 'Range').value = next;
+    }
+    save();
+    presetButtons.forEach(b => b.setAttribute('aria-pressed', 'false'));
+    showNote();
+    showMode();
+    render();
+  }
+
+  // execCommand covers plain http pages, where navigator.clipboard does not exist.
+  async function copy() {
+    const selection = getSelection();
+    try {
+      await navigator.clipboard.writeText(password);
+    } catch {
+      selection.selectAllChildren(output);
+      if (!document.execCommand('copy')) {
+        $('status').textContent = 'Could not copy. The password is selected: press Ctrl+C or Cmd+C.';
+        return;
+      }
+      selection.removeAllRanges();
+    }
+    $('status').textContent = 'Copied';
+  }
+
+  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('change', event => { if (event.target.type !== 'range') changed(event.target); });
+  form.addEventListener('input', ({ target }) => {
+    if (target.type === 'text' || target.type === 'range' || (target.type === 'number' && target.value !== '' && target.validity.valid)) changed(target);
+  });
+  presetButtons.forEach(b => b.addEventListener('click', () => usePreset(b.dataset.preset)));
+  $('reset').addEventListener('click', () => {
+    Object.assign(settings, CUSTOM);
+    save();
+    showNote();
+    fillForm();
+    render();
+  });
+  $('generate').addEventListener('click', render);
+  $('copy').addEventListener('click', copy);
+  usePreset('strong');
+})();
+</script>
+<script>
+document.addEventListener('pointermove', ({ target, clientX, clientY }) => {
+  for (let el = target.closest?.('button, #password, details'); el; el = el.parentElement.closest('button, #password, details')) {
+    const box = el.getBoundingClientRect();
+    el.style.setProperty('--x', `${clientX - box.left}px`);
+    el.style.setProperty('--y', `${clientY - box.top}px`);
+  }
+});
+</script>
+<div id="lens" aria-hidden="true"></div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <filter id="bend" x="0" y="0" width="120" height="120" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feImage id="bendMap" x="0" y="0" width="120" height="120" result="map"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="44" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<script>
+(() => {
+  // Only Chromium can run an SVG filter on what is behind an element; others keep the highlight.
+  if (!navigator.userAgentData?.brands.some(b => b.brand === 'Chromium')) return;
+  const size = 120;
+  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  const context = canvas.getContext('2d');
+  const map = context.createImageData(size, size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = (x + .5) / size * 2 - 1, dy = (y + .5) / size * 2 - 1, r = Math.hypot(dx, dy);
+    // A gentle swell that fades to nothing at the rim, so the lens has no visible edge.
+    const bend = r < 1 ? (1 - r * r) ** 2 : 0;
+    map.data.set([128 - dx * bend * 127, 128 - dy * bend * 127, 128, 255], (y * size + x) * 4);
+  }
+  context.putImageData(map, 0, 0);
+  document.getElementById('bendMap').setAttribute('href', canvas.toDataURL());
+  const lens = document.getElementById('lens');
+  const move = ({ target, clientX, clientY }) => {
+    const over = target.closest?.('button, #password, summary, details') && !target.matches('input');
+    lens.classList.toggle('on', Boolean(over));
+    lens.style.transform = `translate(${clientX - size / 2}px, ${clientY - size / 2}px)`;
+  };
+  const hide = () => lens.classList.remove('on');
+  addEventListener('pointermove', move);
+  addEventListener('pointerdown', move);
+  addEventListener('pointerup', e => e.pointerType === 'touch' && hide());
+  addEventListener('pointercancel', hide);
+  addEventListener('scroll', hide, { passive: true });
+  document.documentElement.addEventListener('pointerleave', hide);
+})();
+</script>
+</body>
+</html>
